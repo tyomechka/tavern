@@ -44,8 +44,8 @@ struct SaveManagerView: View {
         let exists = FileManager.default.fileExists(atPath: saveDir)
 
         return TavernCard(
-            title: "Active Save Directory",
-            subtitle: "Resolved from your active Data Directory (LARP_DATA_DIR).",
+            title: "Active Save & Profile Data",
+            subtitle: "Backups include saves/, storage/, and settings.ini (resolves symlinks cleanly; excludes temp/ & crash logs).",
             trailing: AnyView(
                 StatusPill(
                     text: exists ? "Saves Found" : "No Saves Yet",

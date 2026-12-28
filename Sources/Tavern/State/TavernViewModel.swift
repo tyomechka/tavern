@@ -468,12 +468,12 @@ final class TavernViewModel: ObservableObject {
     }
 
     func backupSavesNow(label: String? = nil) {
-        let dir = activeSaveDir
+        let dataDir = config.dataDirPath
         Task {
             isBusy = true
-            busyLabel = "Backing up saves..."
+            busyLabel = "Backing up saves, storage & settings..."
             do {
-                let entry = try await SaveManagerService.createBackup(saveDir: dir, label: label)
+                let entry = try await SaveManagerService.createBackup(dataDirPath: dataDir, label: label)
                 refreshSaves()
                 showToast("Created backup: \(entry.name)")
             } catch {
@@ -485,12 +485,12 @@ final class TavernViewModel: ObservableObject {
     }
 
     func restoreSaveBackup(_ entry: SaveBackupEntry) {
-        let dir = activeSaveDir
+        let dataDir = config.dataDirPath
         Task {
             isBusy = true
             busyLabel = "Restoring save backup..."
             do {
-                try await SaveManagerService.restoreBackup(entry, toSaveDir: dir)
+                try await SaveManagerService.restoreBackup(entry, dataDirPath: dataDir)
                 refreshSaves()
                 showToast("Restored \(entry.name) (previous saves auto-backed up)")
             } catch {
