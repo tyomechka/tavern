@@ -62,7 +62,9 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
     var hdrMaxNits: Int = 600
     var hdrPaperWhite: Int = 200
 
-    // Owned store add-on entitlement IDs (LARP_OWNED, comma-separated)
+    // Owned store add-on entitlements (LARP_OWNED)
+    var enableAddon1: Bool = true // 9PN4LLBR8RCH
+    var enableAddon2: Bool = true // 9PLVSSH8849X
     var ownedEntitlements: String = ""
 
     // Experimental flag overrides (env KEY -> VALUE)
@@ -77,7 +79,7 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         case antiLag, freshInput, glyphStyle, inputMode, dualSenseTriggers, dualSenseTouchpad
         case halvesLocalKnown, ldsWaits, guardedSelects, rayBinOpt, agxFastValu, deadBarriers, bitcodePasses, tempoRT, tempoPack, tequilaShaders, macosCoreOptimizations
         case conservativeGrid, wireFix, fullSunShadows, waterReflectFix, fidelityRT, lightLimits, depth16Bias, weatherFix, sharperTextures, sunShadowDistance, sunShadowSharpness, anisotropy
-        case hdrEnabled, hdrMaxNits, hdrPaperWhite, ownedEntitlements, experimentalOverrides, customEnvLines
+        case hdrEnabled, hdrMaxNits, hdrPaperWhite, enableAddon1, enableAddon2, ownedEntitlements, experimentalOverrides, customEnvLines
     }
 
     init(name: String) {
@@ -134,6 +136,8 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         hdrEnabled = try c.decodeIfPresent(Bool.self, forKey: .hdrEnabled) ?? true
         hdrMaxNits = try c.decodeIfPresent(Int.self, forKey: .hdrMaxNits) ?? 600
         hdrPaperWhite = try c.decodeIfPresent(Int.self, forKey: .hdrPaperWhite) ?? 200
+        enableAddon1 = try c.decodeIfPresent(Bool.self, forKey: .enableAddon1) ?? true
+        enableAddon2 = try c.decodeIfPresent(Bool.self, forKey: .enableAddon2) ?? true
         ownedEntitlements = try c.decodeIfPresent(String.self, forKey: .ownedEntitlements) ?? ""
         experimentalOverrides = try c.decodeIfPresent([String: String].self, forKey: .experimentalOverrides) ?? [:]
         customEnvLines = try c.decodeIfPresent(String.self, forKey: .customEnvLines) ?? ""

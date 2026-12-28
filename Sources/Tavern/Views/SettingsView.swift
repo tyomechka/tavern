@@ -615,11 +615,26 @@ struct SettingsView: View {
 
             TavernCard(
                 title: "Owned Add-On Entitlements (LARP_OWNED)",
-                subtitle: "Enter comma-separated console store IDs for add-ons owned on your account (forwarded directly via LARP_OWNED)."
+                subtitle: "Enable add-on durables you own on your console account (forwarded cleanly via LARP_OWNED)."
             ) {
-                TextField("Leave blank if none (e.g. STOREID1,STOREID2)", text: p.ownedEntitlements)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12, design: .monospaced))
+                VStack(spacing: 10) {
+                    SettingToggleRow(
+                        "Add-On Pack 1",
+                        description: "Includes store entitlement 9PN4LLBR8RCH in LARP_OWNED.",
+                        badge: "9PN4LLBR8RCH",
+                        isOn: p.enableAddon1
+                    )
+                    SettingToggleRow(
+                        "Add-On Pack 2",
+                        description: "Includes store entitlement 9PLVSSH8849X in LARP_OWNED.",
+                        badge: "9PLVSSH8849X",
+                        isOn: p.enableAddon2
+                    )
+                    Divider().background(TavernTheme.border)
+                    TextField("Additional store IDs (optional, comma-separated)", text: p.ownedEntitlements)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 12, design: .monospaced))
+                }
             }
 
             TavernCard(title: "Custom Environment Overrides", subtitle: "Power users: add any extra KEY=VALUE lines below (one per line; overrides switches above).") {

@@ -160,9 +160,17 @@ enum LaunchService {
         set("LARP_PHOTO_DIR", photoDir.isEmpty ? (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/Screenshots") : photoDir)
 
         // Owned store add-on entitlements (LARP_OWNED)
-        let owned = profile.ownedEntitlements.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !owned.isEmpty {
-            set("LARP_OWNED", owned)
+        var ownedIDs: [String] = []
+        if profile.enableAddon1 { ownedIDs.append("9PN4LLBR8RCH") }
+        if profile.enableAddon2 { ownedIDs.append("9PLVSSH8849X") }
+        for raw in profile.ownedEntitlements.split(separator: ",") {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && !ownedIDs.contains(trimmed) {
+                ownedIDs.append(trimmed)
+            }
+        }
+        if !ownedIDs.isEmpty {
+            set("LARP_OWNED", ownedIDs.joined(separator: ","))
         }
 
         // Experimental flag overrides from Settings -> Experimental
