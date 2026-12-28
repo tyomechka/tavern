@@ -45,6 +45,7 @@ final class TavernViewModel: ObservableObject {
     @Published var connectedControllerNames: [String] = []
     @Published var connectedControllers: [ConnectedControllerInfo] = []
     private var batteryTimer: Timer?
+    private var hadPlayStationConnected: Bool = false
 
     private static let configURL: URL = {
         let dir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".config/tavern")
@@ -589,6 +590,19 @@ final class TavernViewModel: ObservableObject {
                 isCharging: charging
             )
         }
+
+        // Auto-enable PlayStation triggers/lightbar & touchpad toggles when a DualSense or DualShock 4 connects
+        let hasPSNow = connectedControllers.contains { $0.kind == .playstation }
+        if hasPSNow && !hadPlayStationConnected {
+            var p = config.activeProfile
+            if !p.dualSenseTriggers || !p.dualSenseTouchpad {
+                p.dualSenseTriggers = true
+                p.dualSenseTouchpad = true
+                config.activeProfile = p
+                showToast("PlayStation controller connected — enabled PlayStation triggers/lightbar & touchpad")
+            }
+        }
+        hadPlayStationConnected = hasPSNow
     }
 
     func beginInteractiveButtonBind() {

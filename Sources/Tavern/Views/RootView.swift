@@ -154,6 +154,15 @@ struct RootView: View {
                             .foregroundStyle(pct <= 20 ? TavernTheme.danger : TavernTheme.textMuted)
                         }
                     }
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: "keyboard.fill")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(TavernTheme.textMuted)
+                        Text("Keyboard & Mouse")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(TavernTheme.textMuted)
+                    }
                 }
             }
             .padding(16)

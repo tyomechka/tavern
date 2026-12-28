@@ -137,6 +137,23 @@ struct PlayHubView: View {
         .help("\(ctrl.name)\(ctrl.batteryPercent.map { " — Battery \($0)%\(ctrl.isCharging ? " (Charging)" : "")" } ?? "")")
     }
 
+    private var keyboardStatusPill: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "keyboard.fill")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Keyboard & Mouse")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.9))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Color.black.opacity(0.58))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.24), lineWidth: 1))
+        .help("No controller connected — using Keyboard & Mouse")
+    }
+
     private func topNavLink(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
@@ -174,6 +191,8 @@ struct PlayHubView: View {
 
                     if let ctrl = vm.connectedControllers.first {
                         controllerStatusPill(ctrl)
+                    } else {
+                        keyboardStatusPill
                     }
                 }
 
