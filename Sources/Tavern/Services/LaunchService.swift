@@ -159,6 +159,12 @@ enum LaunchService {
         let photoDir = config.screenshotHotkey.saveDirectory.trimmingCharacters(in: .whitespacesAndNewlines)
         set("LARP_PHOTO_DIR", photoDir.isEmpty ? (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/Screenshots") : photoDir)
 
+        // Owned store add-on entitlements (LARP_OWNED)
+        let owned = profile.ownedEntitlements.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !owned.isEmpty {
+            set("LARP_OWNED", owned)
+        }
+
         // Experimental flag overrides from Settings -> Experimental
         for key in profile.experimentalOverrides.keys.sorted() {
             if let val = profile.experimentalOverrides[key], !val.trimmingCharacters(in: .whitespaces).isEmpty {

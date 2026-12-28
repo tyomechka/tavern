@@ -62,6 +62,9 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
     var hdrMaxNits: Int = 600
     var hdrPaperWhite: Int = 200
 
+    // Owned store add-on entitlement IDs (LARP_OWNED, comma-separated)
+    var ownedEntitlements: String = ""
+
     // Experimental flag overrides (env KEY -> VALUE)
     var experimentalOverrides: [String: String] = [:]
 
@@ -74,7 +77,7 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         case antiLag, freshInput, glyphStyle, inputMode, dualSenseTriggers, dualSenseTouchpad
         case halvesLocalKnown, ldsWaits, guardedSelects, rayBinOpt, agxFastValu, deadBarriers, bitcodePasses, tempoRT, tempoPack, tequilaShaders, macosCoreOptimizations
         case conservativeGrid, wireFix, fullSunShadows, waterReflectFix, fidelityRT, lightLimits, depth16Bias, weatherFix, sharperTextures, sunShadowDistance, sunShadowSharpness, anisotropy
-        case hdrEnabled, hdrMaxNits, hdrPaperWhite, experimentalOverrides, customEnvLines
+        case hdrEnabled, hdrMaxNits, hdrPaperWhite, ownedEntitlements, experimentalOverrides, customEnvLines
     }
 
     init(name: String) {
@@ -131,6 +134,7 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         hdrEnabled = try c.decodeIfPresent(Bool.self, forKey: .hdrEnabled) ?? true
         hdrMaxNits = try c.decodeIfPresent(Int.self, forKey: .hdrMaxNits) ?? 600
         hdrPaperWhite = try c.decodeIfPresent(Int.self, forKey: .hdrPaperWhite) ?? 200
+        ownedEntitlements = try c.decodeIfPresent(String.self, forKey: .ownedEntitlements) ?? ""
         experimentalOverrides = try c.decodeIfPresent([String: String].self, forKey: .experimentalOverrides) ?? [:]
         customEnvLines = try c.decodeIfPresent(String.self, forKey: .customEnvLines) ?? ""
     }

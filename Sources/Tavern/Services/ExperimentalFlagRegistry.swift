@@ -61,6 +61,7 @@ enum ExperimentalFlagRegistry {
         ExperimentalFlagSpec(id: "LARP_FAST_SIMULATION", label: "Distant Simulation Throttling", category: "Frame Gen & Sim", risk: .caution, description: "Throttles distant simulation ticks. Known to freeze NPC vehicle wheel spinning / suspension — keep 0 unless testing.", kind: .boolSwitch(onValue: "1", offValue: "0")),
         ExperimentalFlagSpec(id: "LARP_HAIR_SUN_SHADOWS", label: "Hair Sun Shadows", category: "Frame Gen & Sim", risk: .experimental, description: "Toggles extra hair sun-shadow pass.", kind: .boolSwitch(onValue: "1", offValue: "0")),
         ExperimentalFlagSpec(id: "LARP_WEATHER_RAIN", label: "Force Weather / Rain Override", category: "Frame Gen & Sim", risk: .experimental, description: "Optional weather rain override for testing (leave empty for normal dynamic weather).", kind: .text(placeholder: "blank = dynamic")),
-        ExperimentalFlagSpec(id: "LARP_NO_MODS", label: "Disable Native Mods (Safe Boot)", category: "Frame Gen & Sim", risk: .safe, description: "Temporarily skips loading native mods on next launch without removing files.", kind: .boolSwitch(onValue: "1", offValue: "0"))
+        ExperimentalFlagSpec(id: "LARP_NO_MODS", label: "Disable Native Mods (Safe Boot)", category: "Frame Gen & Sim", risk: .safe, description: "Temporarily skips loading native mods on next launch without removing files.", kind: .boolSwitch(onValue: "1", offValue: "0")),
+        ExperimentalFlagSpec(id: "LARP_OWNED", label: "Owned Add-On Store IDs", category: "Frame Gen & Sim", risk: .safe, description: "Comma-separated console store product IDs for add-ons owned on your account (leave blank if none).", kind: .text(placeholder: "ID1,ID2"))
     ]
 }
