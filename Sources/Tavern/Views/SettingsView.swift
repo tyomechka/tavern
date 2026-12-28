@@ -102,6 +102,14 @@ struct SettingsView: View {
                         .labelsHidden()
                         .frame(width: 260)
                     }
+                    if p.resolution.wrappedValue == .custom {
+                        labeledRow("Custom Width×Height (e.g. 3440x1440)") {
+                            TextField("3440x1440", text: p.customResolution)
+                                .textFieldStyle(.roundedBorder)
+                                .font(.system(size: 12, design: .monospaced))
+                                .frame(width: 260)
+                        }
+                    }
                     labeledRow("Internal Render Scale (\(Int(round(p.renderScale.wrappedValue * 100)))%)") {
                         HStack(spacing: 10) {
                             Slider(value: p.renderScale, in: 0.5...1.0, step: 0.05)
@@ -110,6 +118,23 @@ struct SettingsView: View {
                             Button("67%") { p.renderScale.wrappedValue = 0.6667 }
                                 .buttonStyle(TavernSecondaryButtonStyle())
                         }
+                    }
+                    labeledRow("Draw Distance") {
+                        Picker("", selection: p.drawDistance) {
+                            Text("100% (Default)").tag(100)
+                            Text("90%").tag(90)
+                            Text("80% (Lighter GPU Load)").tag(80)
+                            Text("70% (Max FPS)").tag(70)
+                        }
+                        .labelsHidden()
+                        .frame(width: 260)
+                    }
+                    labeledRow("Unified Memory Profile") {
+                        Picker("", selection: p.ramProfile) {
+                            ForEach(RamProfileOption.allCases) { Text($0.label).tag($0) }
+                        }
+                        .labelsHidden()
+                        .frame(width: 260)
                     }
                     labeledRow("Base Render FPS Cap") {
                         Picker("", selection: p.fpsCap) {
@@ -125,6 +150,8 @@ struct SettingsView: View {
                     Divider().background(TavernTheme.border)
                     SettingToggleRow("VSync", description: "Synchronizes presentation with display refresh rate to eliminate tearing.", isOn: p.vsync)
                     SettingToggleRow("Borderless Window", description: "Launch in borderless windowed mode.", isOn: p.borderless)
+                    SettingToggleRow("Ultrawide: Remove Cutscene Letterbox", description: "Removes black pillarbox/letterbox bars during cutscenes on ultrawide monitors.", badge: "LARP_NO_LETTERBOX", isOn: p.noLetterbox)
+                    SettingToggleRow("Low-Memory Safety Mode", description: "Enforces an 8 GiB GPU card budget (recommended only if experiencing out-of-memory stalls on 16 GB Macs).", badge: "--low-memory", isOn: p.lowMemory)
                     SettingToggleRow("Performance Overlay", description: "Show the live FPS, frame-time, and GPU/RAM HUD overlay.", badge: "LARP_PERF_OVERLAY", isOn: p.perfOverlay)
                 }
             }
@@ -208,8 +235,35 @@ struct SettingsView: View {
                         .labelsHidden()
                         .frame(width: 310)
                     }
+                    labeledRow("In-Game Settings Menu Key") {
+                        Picker("", selection: p.panelKey) {
+                            Text("F10 (Default)").tag("F10")
+                            Text("F9").tag("F9")
+                            Text("F8").tag("F8")
+                            Text("F12").tag("F12")
+                            Text("Home").tag("Home")
+                            Text("Insert").tag("Insert")
+                            Text("PgUp").tag("PgUp")
+                            Text("PgDn").tag("PgDn")
+                        }
+                        .labelsHidden()
+                        .frame(width: 220)
+                    }
                     Divider().background(TavernTheme.border)
-                    SettingToggleRow("PlayStation Adaptive Triggers & Haptics", description: "Forwards native DualSense adaptive trigger tension, light bar, and rumble curves.", badge: "LARP_DS_TRIGGERS", isOn: p.dualSenseTriggers)
+                    SettingToggleRow("PlayStation Adaptive Triggers & Haptics", description: "Forwards native DualSense adaptive trigger tension, light bar, and rumble curves (auto-enabled on connect).", badge: "LARP_DS_TRIGGERS", isOn: p.dualSenseTriggers)
+                    if p.dualSenseTriggers.wrappedValue {
+                        labeledRow("DualSense Trigger Strength") {
+                            Picker("", selection: p.dualSenseTriggerStrength) {
+                                Text("Default (Game Controlled)").tag(0)
+                                ForEach(1...8, id: \.self) { level in
+                                    Text("Level \(level) / 8").tag(level)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 220)
+                        }
+                    }
+                    SettingToggleRow("PlayStation Controller Lightbar", description: "Syncs DualSense / DualShock 4 lightbar colors with in-game states.", badge: "LARP_DS_LIGHTBAR", isOn: p.dualSenseLightbar)
                     SettingToggleRow("PlayStation Touchpad Gestures", description: "Enables capacitive swipe & map gestures on DualSense / DualShock 4 touchpads.", badge: "LARP_DS_TOUCHPAD", isOn: p.dualSenseTouchpad)
                 }
             }
@@ -589,6 +643,18 @@ struct SettingsView: View {
                         "Auto-Close Tavern on Game Launch",
                         description: "Recommended: exits Tavern immediately after launching the game so zero resources are consumed while playing.",
                         isOn: $vm.config.autoCloseOnLaunch
+                    )
+                    SettingToggleRow(
+                        "Prevent Mac Sleep While Playing",
+                        description: "Prevents macOS from dimming or sleeping the display during long controller-only sessions.",
+                        badge: "VODKA_KEEP_AWAKE",
+                        isOn: p.keepAwake
+                    )
+                    SettingToggleRow(
+                        "Force macOS Stereo Audio",
+                        description: "Forces stereo mixdown on macOS audio endpoints — turn on if voices or surround channels sound quiet on headphones/DACs.",
+                        badge: "LARP_MACOS_STEREO",
+                        isOn: p.forceStereoAudio
                     )
                     Divider().background(TavernTheme.border)
                     labeledRow("Custom Hero Banner Image") {

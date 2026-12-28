@@ -202,7 +202,7 @@ struct PlayHubView: View {
                     .foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.75), radius: 14, y: 4)
 
-                Text("\(vm.config.activeProfile.consolePreset.shortLabel)  •  \(vm.config.activeProfile.resolution.rawValue.uppercased())  •  \(vm.config.activeProfile.frameGen.label.components(separatedBy: " (").first ?? "FG")  •  \(vm.config.activeProfile.fpsCap <= 0 ? "Uncapped" : "\(vm.config.activeProfile.fpsCap) FPS")")
+                Text("\(vm.config.activeProfile.consolePreset.shortLabel)  •  \(vm.config.activeProfile.resolution == .custom ? vm.config.activeProfile.customResolution : vm.config.activeProfile.resolution.rawValue.uppercased())  •  \(vm.config.activeProfile.frameGen.label.components(separatedBy: " (").first ?? "FG")  •  \(vm.config.activeProfile.fpsCap <= 0 ? "Uncapped" : "\(vm.config.activeProfile.fpsCap) FPS")")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.86))
                     .shadow(color: .black.opacity(0.8), radius: 8, y: 2)
@@ -644,6 +644,11 @@ struct PlayHubView: View {
                         vm.cancelShaderPrewarm()
                     }
                     .buttonStyle(TavernPrimaryButtonStyle(isDestructive: true))
+                } else if cache.isWarm {
+                    Button("Clear Cache") {
+                        vm.clearShaderCache()
+                    }
+                    .buttonStyle(TavernSecondaryButtonStyle())
                 }
                 Spacer()
                 Button("Close") {

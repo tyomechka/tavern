@@ -7,10 +7,15 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
     // Core Display & Preset
     var consolePreset: ConsolePreset = .seriesX
     var resolution: OutputResolution = .p1080
+    var customResolution: String = "3440x1440"
     var renderScale: Double = 0.6667
+    var drawDistance: Int = 100
+    var ramProfile: RamProfileOption = .auto
+    var lowMemory: Bool = false
     var fpsCap: Int = 30
     var vsync: Bool = true
     var borderless: Bool = false
+    var noLetterbox: Bool = false
     var selective: Bool = true
     var perfOverlay: Bool = false
 
@@ -28,7 +33,14 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
     var glyphStyle: GlyphStyle = .auto
     var inputMode: InputSourceMode = .both
     var dualSenseTriggers: Bool = true
+    var dualSenseTriggerStrength: Int = 0 // 0 = default/auto, 1..8 = scale
+    var dualSenseLightbar: Bool = true
     var dualSenseTouchpad: Bool = true
+    var panelKey: String = "F10"
+
+    // Audio & macOS Session QoL
+    var forceStereoAudio: Bool = false
+    var keepAwake: Bool = true
 
     // Performance Pack (Opt-in)
     var halvesLocalKnown: Bool = true
@@ -74,9 +86,10 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
     var customEnvLines: String = ""
 
     enum CodingKeys: String, CodingKey {
-        case id, name, consolePreset, resolution, renderScale, fpsCap, vsync, borderless, selective, perfOverlay
+        case id, name, consolePreset, resolution, customResolution, renderScale, drawDistance, ramProfile, lowMemory, fpsCap, vsync, borderless, noLetterbox, selective, perfOverlay
         case metal4, upscaler, fsr4SourcePath, frameGen, redstonePacingHz, redstoneHairGuard
-        case antiLag, freshInput, glyphStyle, inputMode, dualSenseTriggers, dualSenseTouchpad
+        case antiLag, freshInput, glyphStyle, inputMode, dualSenseTriggers, dualSenseTriggerStrength, dualSenseLightbar, dualSenseTouchpad, panelKey
+        case forceStereoAudio, keepAwake
         case halvesLocalKnown, ldsWaits, guardedSelects, rayBinOpt, agxFastValu, deadBarriers, bitcodePasses, tempoRT, tempoPack, tequilaShaders, macosCoreOptimizations
         case conservativeGrid, wireFix, fullSunShadows, waterReflectFix, fidelityRT, lightLimits, depth16Bias, weatherFix, sharperTextures, sunShadowDistance, sunShadowSharpness, anisotropy
         case hdrEnabled, hdrMaxNits, hdrPaperWhite, enableAddon1, enableAddon2, ownedEntitlements, experimentalOverrides, customEnvLines
@@ -92,10 +105,15 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? "Profile"
         consolePreset = try c.decodeIfPresent(ConsolePreset.self, forKey: .consolePreset) ?? .seriesX
         resolution = try c.decodeIfPresent(OutputResolution.self, forKey: .resolution) ?? .p1080
+        customResolution = try c.decodeIfPresent(String.self, forKey: .customResolution) ?? "3440x1440"
         renderScale = try c.decodeIfPresent(Double.self, forKey: .renderScale) ?? 0.6667
+        drawDistance = try c.decodeIfPresent(Int.self, forKey: .drawDistance) ?? 100
+        ramProfile = try c.decodeIfPresent(RamProfileOption.self, forKey: .ramProfile) ?? .auto
+        lowMemory = try c.decodeIfPresent(Bool.self, forKey: .lowMemory) ?? false
         fpsCap = try c.decodeIfPresent(Int.self, forKey: .fpsCap) ?? 30
         vsync = try c.decodeIfPresent(Bool.self, forKey: .vsync) ?? true
         borderless = try c.decodeIfPresent(Bool.self, forKey: .borderless) ?? false
+        noLetterbox = try c.decodeIfPresent(Bool.self, forKey: .noLetterbox) ?? false
         selective = try c.decodeIfPresent(Bool.self, forKey: .selective) ?? true
         perfOverlay = try c.decodeIfPresent(Bool.self, forKey: .perfOverlay) ?? false
         metal4 = try c.decodeIfPresent(Bool.self, forKey: .metal4) ?? true
@@ -109,7 +127,12 @@ struct LaunchProfile: Codable, Identifiable, Equatable {
         glyphStyle = try c.decodeIfPresent(GlyphStyle.self, forKey: .glyphStyle) ?? .auto
         inputMode = try c.decodeIfPresent(InputSourceMode.self, forKey: .inputMode) ?? .both
         dualSenseTriggers = try c.decodeIfPresent(Bool.self, forKey: .dualSenseTriggers) ?? true
+        dualSenseTriggerStrength = try c.decodeIfPresent(Int.self, forKey: .dualSenseTriggerStrength) ?? 0
+        dualSenseLightbar = try c.decodeIfPresent(Bool.self, forKey: .dualSenseLightbar) ?? true
         dualSenseTouchpad = try c.decodeIfPresent(Bool.self, forKey: .dualSenseTouchpad) ?? true
+        panelKey = try c.decodeIfPresent(String.self, forKey: .panelKey) ?? "F10"
+        forceStereoAudio = try c.decodeIfPresent(Bool.self, forKey: .forceStereoAudio) ?? false
+        keepAwake = try c.decodeIfPresent(Bool.self, forKey: .keepAwake) ?? true
         halvesLocalKnown = try c.decodeIfPresent(Bool.self, forKey: .halvesLocalKnown) ?? true
         ldsWaits = try c.decodeIfPresent(Bool.self, forKey: .ldsWaits) ?? true
         guardedSelects = try c.decodeIfPresent(Bool.self, forKey: .guardedSelects) ?? true
@@ -219,11 +242,57 @@ struct TavernConfig: Codable, Equatable {
     var vodkaRepoPath: String = ""
     var gameFilesPath: String = ""
     var dataDirPath: String = ""
+    var customWinePath: String = ""
+    var customGPTKPath: String = ""
     var customHeroImagePath: String = ""
     var autoCloseOnLaunch: Bool = true
     var screenshotHotkey: ScreenshotHotkeyConfig = ScreenshotHotkeyConfig()
     var activeProfileId: UUID
     var profiles: [LaunchProfile]
+
+    enum CodingKeys: String, CodingKey {
+        case vodkaRepoPath, gameFilesPath, dataDirPath, customWinePath, customGPTKPath
+        case customHeroImagePath, autoCloseOnLaunch, screenshotHotkey, activeProfileId, profiles
+    }
+
+    init(
+        vodkaRepoPath: String = "",
+        gameFilesPath: String = "",
+        dataDirPath: String = "",
+        customWinePath: String = "",
+        customGPTKPath: String = "",
+        customHeroImagePath: String = "",
+        autoCloseOnLaunch: Bool = true,
+        screenshotHotkey: ScreenshotHotkeyConfig = ScreenshotHotkeyConfig(),
+        activeProfileId: UUID,
+        profiles: [LaunchProfile]
+    ) {
+        self.vodkaRepoPath = vodkaRepoPath
+        self.gameFilesPath = gameFilesPath
+        self.dataDirPath = dataDirPath
+        self.customWinePath = customWinePath
+        self.customGPTKPath = customGPTKPath
+        self.customHeroImagePath = customHeroImagePath
+        self.autoCloseOnLaunch = autoCloseOnLaunch
+        self.screenshotHotkey = screenshotHotkey
+        self.activeProfileId = activeProfileId
+        self.profiles = profiles
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        vodkaRepoPath = try c.decodeIfPresent(String.self, forKey: .vodkaRepoPath) ?? ""
+        gameFilesPath = try c.decodeIfPresent(String.self, forKey: .gameFilesPath) ?? ""
+        dataDirPath = try c.decodeIfPresent(String.self, forKey: .dataDirPath) ?? ""
+        customWinePath = try c.decodeIfPresent(String.self, forKey: .customWinePath) ?? ""
+        customGPTKPath = try c.decodeIfPresent(String.self, forKey: .customGPTKPath) ?? ""
+        customHeroImagePath = try c.decodeIfPresent(String.self, forKey: .customHeroImagePath) ?? ""
+        autoCloseOnLaunch = try c.decodeIfPresent(Bool.self, forKey: .autoCloseOnLaunch) ?? true
+        screenshotHotkey = try c.decodeIfPresent(ScreenshotHotkeyConfig.self, forKey: .screenshotHotkey) ?? ScreenshotHotkeyConfig()
+        let decodedProfiles = try c.decodeIfPresent([LaunchProfile].self, forKey: .profiles) ?? [LaunchProfile.recommendedClean()]
+        profiles = decodedProfiles.isEmpty ? [LaunchProfile.recommendedClean()] : decodedProfiles
+        activeProfileId = try c.decodeIfPresent(UUID.self, forKey: .activeProfileId) ?? profiles[0].id
+    }
 
     static func makeDefault() -> TavernConfig {
         let rec = LaunchProfile.recommendedClean()

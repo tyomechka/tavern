@@ -133,6 +133,8 @@ enum HardwareAdvisorService {
         p.wireFix = true
         p.weatherFix = true
         p.macosCoreOptimizations = true
+        p.ramProfile = lowRam ? .gb16 : (midRam ? .gb24 : .full)
+        p.keepAwake = true
         p.experimentalOverrides["LARP_MACOS_TLAS_REFIT"] = "0"
 
         // =====================================================================
@@ -163,6 +165,7 @@ enum HardwareAdvisorService {
                 p.consolePreset = .seriesS
                 p.resolution = .p720
                 p.renderScale = 0.75 // 540p -> 720p
+                p.drawDistance = 80
                 p.fpsCap = 30
                 p.upscaler = .off
                 p.sharperTextures = false
@@ -190,6 +193,7 @@ enum HardwareAdvisorService {
                 p.consolePreset = .seriesS
                 p.resolution = .p1080
                 p.renderScale = g == 2 ? 0.60 : 0.55 // ~600p-648p -> 1080p
+                p.drawDistance = 90
                 p.fpsCap = 30
                 p.upscaler = lowRam ? .off : .liteRG
                 p.sharperTextures = false
@@ -294,6 +298,7 @@ enum HardwareAdvisorService {
                 p.consolePreset = .seriesS
                 p.resolution = .p1080
                 p.renderScale = lowRam ? 0.55 : 0.60
+                p.drawDistance = 90
                 p.fpsCap = 30
                 p.upscaler = .liteRG
                 p.fullSunShadows = false

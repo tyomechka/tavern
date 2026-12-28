@@ -54,7 +54,23 @@ enum LaunchService {
         }
 
         set("LARP_DS_TRIGGERS", profile.dualSenseTriggers ? "1" : "0")
+        if profile.dualSenseTriggers && profile.dualSenseTriggerStrength > 0 {
+            set("LARP_DS_TRIGGER_STRENGTH", "\(profile.dualSenseTriggerStrength)")
+        }
+        set("LARP_DS_LIGHTBAR", profile.dualSenseLightbar ? "1" : "0")
         set("LARP_DS_TOUCHPAD", profile.dualSenseTouchpad ? "on" : "0")
+
+        let key = profile.panelKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !key.isEmpty && key.uppercased() != "F10" {
+            set("LARP_PANEL_KEY", key)
+        }
+
+        // Display, Audio & macOS Session QoL
+        if profile.noLetterbox { set("LARP_NO_LETTERBOX", "1") }
+        if profile.forceStereoAudio { set("LARP_MACOS_STEREO", "1") }
+        if profile.keepAwake { set("VODKA_KEEP_AWAKE", "1") }
+        // Pause Menu -> Exit Game enabled by default (can be turned off in Advanced / Experimental)
+        set("LARP_EXIT_GAME", "1")
 
         // Data & Game Directories
         if !config.dataDirPath.isEmpty {
@@ -197,14 +213,39 @@ enum LaunchService {
         return env
     }
 
-    static func buildCLIArgs(profile: LaunchProfile) -> [String] {
+    static func buildCLIArgs(config: TavernConfig, profile: LaunchProfile) -> [String] {
         var args = ["--play"]
         if profile.selective { args.append("--selective") }
+
+        let wine = config.customWinePath.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !wine.isEmpty { args += ["--wine", shellQuote(wine)] }
+        let gptk = config.customGPTKPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !gptk.isEmpty { args += ["--gptk", shellQuote(gptk)] }
+
         switch profile.consolePreset {
         case .seriesS: args.append("--series-s")
         case .seriesX, .ps5Pro: args.append("--series-x")
         }
-        args += ["--output", profile.resolution.rawValue]
+
+        if profile.ramProfile != .auto {
+            args += ["--ram-profile", profile.ramProfile.rawValue]
+        }
+        if profile.lowMemory {
+            args.append("--low-memory")
+        }
+        if profile.drawDistance != 100 && [70, 80, 90].contains(profile.drawDistance) {
+            args += ["--draw-distance", "\(profile.drawDistance)"]
+        }
+
+        let outputVal: String = {
+            if profile.resolution == .custom {
+                let c = profile.customResolution.trimmingCharacters(in: .whitespacesAndNewlines)
+                return c.isEmpty ? "1080p" : c
+            }
+            return profile.resolution.rawValue
+        }()
+        args += ["--output", outputVal]
+
         if profile.renderScale >= 0.995 {
             args += ["--render-scale", "native"]
         } else {
@@ -223,7 +264,7 @@ enum LaunchService {
 
     static func previewShellCommand(config: TavernConfig, profile: LaunchProfile) -> String {
         let env = buildEnvironment(config: config, profile: profile)
-        let args = buildCLIArgs(profile: profile)
+        let args = buildCLIArgs(config: config, profile: profile)
         var lines: [String] = []
         lines.append("cd \(shellQuote(config.vodkaRepoPath.isEmpty ? "/path/to/vodka-macos" : config.vodkaRepoPath)) && \\")
         for (k, v) in env {
@@ -320,7 +361,7 @@ enum LaunchService {
     ) -> String {
         let repo = config.vodkaRepoPath
         let env = buildEnvironment(config: config, profile: profile)
-        let args = buildCLIArgs(profile: profile)
+        let args = buildCLIArgs(config: config, profile: profile)
 
         var s = """
         #!/bin/zsh
@@ -409,7 +450,7 @@ enum LaunchService {
         envDict["PATH"] = standardPath
         for (k, v) in envList { envDict[k] = v }
 
-        var args = buildCLIArgs(profile: profile)
+        var args = buildCLIArgs(config: config, profile: profile).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "'")) }
         if !args.contains("--prewarm") {
             args.append("--prewarm")
         }

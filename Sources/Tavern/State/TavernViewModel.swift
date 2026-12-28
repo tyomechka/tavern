@@ -268,6 +268,29 @@ final class TavernViewModel: ObservableObject {
         LaunchService.stopRunningGame()
     }
 
+    func clearShaderCache() {
+        let dir = envInfo.shaderCache.cacheDir
+        guard !dir.isEmpty else {
+            showToast("Shader cache is already empty.")
+            return
+        }
+        let fm = FileManager.default
+        var movedAny = false
+        for sub in ["shaders", "pipelines"] {
+            let full = (dir as NSString).appendingPathComponent(sub)
+            if fm.fileExists(atPath: full) {
+                try? fm.trashItem(at: URL(fileURLWithPath: full), resultingItemURL: nil)
+                movedAny = true
+            }
+        }
+        refreshAll()
+        if movedAny {
+            showToast("Moved shader & pipeline cache to Trash — click Prewarm Shaders before playing.")
+        } else {
+            showToast("No cached shaders found to clear.")
+        }
+    }
+
     // MARK: - GitHub Sync & Build
 
     func checkUpstreamUpdates() {

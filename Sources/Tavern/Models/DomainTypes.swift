@@ -54,6 +54,7 @@ enum OutputResolution: String, Codable, CaseIterable, Identifiable {
     case p1080 = "1080p"
     case qhd = "qhd"
     case uhd4k = "4k"
+    case custom = "custom"
 
     var id: String { rawValue }
     var label: String {
@@ -63,6 +64,24 @@ enum OutputResolution: String, Codable, CaseIterable, Identifiable {
         case .p1080: return "1080p (1920×1080)"
         case .qhd: return "1440p (2560×1440)"
         case .uhd4k: return "4K (3840×2160)"
+        case .custom: return "Custom (Width×Height)"
+        }
+    }
+}
+
+enum RamProfileOption: String, Codable, CaseIterable, Identifiable {
+    case auto = "auto"
+    case gb16 = "16"
+    case gb24 = "24"
+    case full = "full"
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .auto: return "Auto (Detect)"
+        case .gb16: return "16 GB Unified Memory"
+        case .gb24: return "24 GB Unified Memory"
+        case .full: return "Full (32+ GB Memory)"
         }
     }
 }

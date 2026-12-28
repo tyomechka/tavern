@@ -30,6 +30,14 @@ struct SetupBuildView: View {
             }
             Spacer()
             Button {
+                vm.clearShaderCache()
+            } label: {
+                Label("Clear Shader Cache", systemImage: "trash")
+            }
+            .buttonStyle(TavernSecondaryButtonStyle())
+            .disabled(!vm.envInfo.shaderCache.isWarm || vm.isPrewarming)
+
+            Button {
                 vm.refreshAll()
             } label: {
                 Label("Rescan Mac", systemImage: "arrow.clockwise")
@@ -88,6 +96,19 @@ struct SetupBuildView: View {
                     path: vm.activeProfileBinding.fsr4SourcePath,
                     placeholder: "Auto (<repo>/fsr4-v4.8.3)"
                 )
+
+                pathPickerRow(
+                    label: "Custom Wine / CrossOver App (Optional, --wine)",
+                    path: $vm.config.customWinePath,
+                    placeholder: "Auto (MetalSharp Wine — or select CrossOver.app)",
+                    allowFiles: true
+                )
+
+                pathPickerRow(
+                    label: "Custom GPTK / D3DMetal Directory (Optional, --gptk)",
+                    path: $vm.config.customGPTKPath,
+                    placeholder: "Auto (bundled D3DMetal redist/lib)"
+                )
             }
         }
     }
@@ -96,6 +117,7 @@ struct SetupBuildView: View {
         label: String,
         path: Binding<String>,
         placeholder: String,
+        allowFiles: Bool = false,
         extraButtonTitle: String? = nil,
         extraAction: (() -> Void)? = nil
     ) -> some View {
@@ -109,7 +131,7 @@ struct SetupBuildView: View {
                     .font(.system(size: 12, design: .monospaced))
                 Button("Browse...") {
                     let panel = NSOpenPanel()
-                    panel.canChooseFiles = false
+                    panel.canChooseFiles = allowFiles
                     panel.canChooseDirectories = true
                     panel.canCreateDirectories = true
                     if panel.runModal() == .OK, let url = panel.url {
