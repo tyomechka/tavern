@@ -101,6 +101,42 @@ struct PlayHubView: View {
         }
     }
 
+    private func controllerStatusPill(_ ctrl: ConnectedControllerInfo) -> some View {
+        let batColor: Color = {
+            if ctrl.isCharging { return TavernTheme.success }
+            guard let pct = ctrl.batteryPercent else { return Color.white.opacity(0.88) }
+            if pct <= 20 { return TavernTheme.danger }
+            if pct <= 40 { return TavernTheme.warning }
+            return TavernTheme.success
+        }()
+
+        return HStack(spacing: 6) {
+            Image(systemName: ctrl.controllerSymbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+            Text(ctrl.shortName)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+            if let pct = ctrl.batteryPercent {
+                Text("•")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color.white.opacity(0.45))
+                Image(systemName: ctrl.batterySymbol)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(batColor)
+                Text("\(pct)%")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundStyle(batColor)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Color.black.opacity(0.58))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Color.white.opacity(0.24), lineWidth: 1))
+        .help("\(ctrl.name)\(ctrl.batteryPercent.map { " — Battery \($0)%\(ctrl.isCharging ? " (Charging)" : "")" } ?? "")")
+    }
+
     private func topNavLink(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
@@ -135,6 +171,10 @@ struct PlayHubView: View {
                         text: vm.envInfo.shaderCache.isWarm ? "Shaders Warm" : "Shaders Cold",
                         color: vm.envInfo.shaderCache.isWarm ? TavernTheme.success : TavernTheme.warning
                     )
+
+                    if let ctrl = vm.connectedControllers.first {
+                        controllerStatusPill(ctrl)
+                    }
                 }
 
                 Text("CLAUDE THEFT AUTO VI")

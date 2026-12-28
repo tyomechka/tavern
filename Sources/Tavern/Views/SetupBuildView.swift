@@ -44,12 +44,14 @@ struct SetupBuildView: View {
             subtitle: "Point Tavern to your vodka-macos folder and game files (or clone a fresh vodka-macos repo in one click)."
         ) {
             VStack(alignment: .leading, spacing: 14) {
-                // Health chips
+                // Health & build capability chips
                 HStack(spacing: 8) {
                     StatusPill(text: vm.isReadyToPlay ? "vodka-macos OK" : "Repo Missing", color: vm.isReadyToPlay ? TavernTheme.success : TavernTheme.warning)
                     StatusPill(text: EnvironmentScanner.isValidGameDir(vm.config.gameFilesPath) ? "Game Files OK" : "Pick Game Folder", color: EnvironmentScanner.isValidGameDir(vm.config.gameFilesPath) ? TavernTheme.success : TavernTheme.warning)
-                    StatusPill(text: vm.envInfo.hasGPTKOrWine ? "Wine / GPTK Detected" : "Needs Setup", color: vm.envInfo.hasGPTKOrWine ? TavernTheme.success : TavernTheme.warning)
                     StatusPill(text: vm.envInfo.hasVodkaBinary ? "vodka.exe Built" : "Not Built Yet", color: vm.envInfo.hasVodkaBinary ? TavernTheme.success : TavernTheme.warning)
+                    StatusPill(text: vm.envInfo.capabilities.supportsAntiLag ? "Anti-Lag ✓" : "Anti-Lag (PR #63)", color: vm.envInfo.capabilities.supportsAntiLag ? TavernTheme.success : TavernTheme.textSecondary)
+                    StatusPill(text: vm.envInfo.capabilities.supportsRedstoneFG ? "Redstone FG ✓" : "Redstone (PR #64)", color: vm.envInfo.capabilities.supportsRedstoneFG ? TavernTheme.success : TavernTheme.textSecondary)
+                    StatusPill(text: vm.envInfo.capabilities.supportsOptInPerfPack ? "Opt-In Pack ✓" : "Opt-In Pack (PR #65)", color: vm.envInfo.capabilities.supportsOptInPerfPack ? TavernTheme.success : TavernTheme.textSecondary)
                 }
 
                 pathPickerRow(

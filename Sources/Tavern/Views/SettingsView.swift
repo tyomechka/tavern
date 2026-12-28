@@ -129,7 +129,13 @@ struct SettingsView: View {
                 }
             }
 
-            TavernCard(title: "Upscaling & Frame Generation", subtitle: "FSR 4 upscaling and AMD Redstone / MetalFX neural frame generation.") {
+            TavernCard(
+                title: "Upscaling & Frame Generation",
+                subtitle: "FSR 4 upscaling and AMD Redstone / MetalFX neural frame generation.",
+                trailing: vm.envInfo.capabilities.supportsRedstoneFG ? nil : AnyView(
+                    StatusPill(text: "Redstone Needs PR #64", color: TavernTheme.warning, icon: "info.circle")
+                )
+            ) {
                 VStack(spacing: 12) {
                     SettingToggleRow("Metal 4 / D3DMetal 4 Pipeline", description: "Enables Metal 4 neural & shader acceleration (required for FSR 4 & Redstone FG on M5).", badge: "D3DM_MTL4", isOn: p.metal4)
                     labeledRow("FSR 4 Upscaler") {
@@ -298,14 +304,32 @@ struct SettingsView: View {
     private var performanceSection: some View {
         let p = vm.activeProfileBinding
         return Group {
-            TavernCard(title: "Latency & Responsiveness", subtitle: "Cuts queued-frame lag — especially helpful with 2× / 3× Frame Generation.") {
+            TavernCard(
+                title: "Latency & Responsiveness",
+                subtitle: "Cuts queued-frame lag — especially helpful with 2× / 3× Frame Generation.",
+                trailing: vm.envInfo.capabilities.supportsAntiLag ? nil : AnyView(
+                    StatusPill(text: "Not in Build (PR #63)", color: TavernTheme.warning, icon: "info.circle")
+                )
+            ) {
                 VStack(spacing: 8) {
+                    if !vm.envInfo.capabilities.supportsAntiLag {
+                        Text("Your current vodka-macos checkout does not include PR #63 yet. Leaving these on is safe (ignored on stock main) and activates automatically once merged.")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(TavernTheme.warning)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     SettingToggleRow("Adaptive Pre-Input Anti-Lag", description: "Holds frame start just-in-time before input sampling to drop end-to-end latency without starving the GPU.", badge: "LARP_ANTI_LAG", isOn: p.antiLag)
                     SettingToggleRow("Fresh On-Demand Input Polling", description: "Wakes the controller polling thread immediately on frame read instead of waiting for the 8 ms poll tick.", badge: "LARP_INPUT_FRESH", isOn: p.freshInput)
                 }
             }
 
-            TavernCard(title: "Apple Silicon Shader & RT Optimizations", subtitle: "Proven opt-in optimizations — all cache-keyed safely (warm cache once after toggling).") {
+            TavernCard(
+                title: "Apple Silicon Shader & RT Optimizations",
+                subtitle: "Proven opt-in optimizations — all cache-keyed safely (warm cache once after toggling).",
+                trailing: vm.envInfo.capabilities.supportsOptInPerfPack ? nil : AnyView(
+                    StatusPill(text: "Some Flags Need PR #65", color: TavernTheme.warning, icon: "info.circle")
+                )
+            ) {
                 VStack(spacing: 8) {
                     SettingToggleRow("Core macOS Metal Optimizations", description: "Enables proven safe Apple Silicon wins (parallel direct heaps, TBDR discard, RT reuse/specialization, streaming, TLAS refit kept OFF to prevent flicker).", isOn: p.macosCoreOptimizations)
                     SettingToggleRow("Local Wave32 Shader Lowering (Known 27)", description: "Lowers 27 verified Wave64 compute shaders to native Apple Silicon Wave32.", badge: "HALVES_LOCAL", isOn: p.halvesLocalKnown)

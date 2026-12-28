@@ -253,3 +253,31 @@ struct LogFileItem: Identifiable, Hashable {
     let sizeBytes: Int64
     let sourceLabel: String
 }
+
+struct ConnectedControllerInfo: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let shortName: String
+    let kind: ControllerKind
+    let batteryPercent: Int? // 0..100, nil if wired/unknown
+    let isCharging: Bool
+
+    var controllerSymbol: String {
+        switch kind {
+        case .playstation: return "logo.playstation"
+        case .xbox: return "logo.xbox"
+        case .nintendoSwitch, .generic: return "gamecontroller.fill"
+        }
+    }
+
+    var batterySymbol: String {
+        if isCharging { return "battery.100percent.bolt" }
+        guard let pct = batteryPercent else { return "battery.100percent" }
+        switch pct {
+        case 80...100: return "battery.100percent"
+        case 55..<80: return "battery.75percent"
+        case 25..<55: return "battery.50percent"
+        default: return "battery.25percent"
+        }
+    }
+}

@@ -40,9 +40,11 @@ final class TavernViewModel: ObservableObject {
     @Published var prewarmCompleted: Bool = false
     private let prewarmCancelToken = AtomicFlag()
 
-    // Live controller binding state
+    // Live controller binding & telemetry state
     @Published var isListeningForButton: Bool = false
     @Published var connectedControllerNames: [String] = []
+    @Published var connectedControllers: [ConnectedControllerInfo] = []
+    private var batteryTimer: Timer?
 
     private static let configURL: URL = {
         let dir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".config/tavern")
@@ -538,10 +540,55 @@ final class TavernViewModel: ObservableObject {
         }
         GCController.startWirelessControllerDiscovery(completionHandler: nil)
         updateConnectedControllers()
+
+        batteryTimer?.invalidate()
+        batteryTimer = Timer.scheduledTimer(withTimeInterval: 15.0, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.updateConnectedControllers() }
+        }
     }
 
     func updateConnectedControllers() {
-        connectedControllerNames = GCController.controllers().map { $0.vendorName ?? "Controller" }
+        let ctrls = GCController.controllers()
+        connectedControllerNames = ctrls.map { $0.vendorName ?? "Controller" }
+        connectedControllers = ctrls.enumerated().map { idx, c in
+            let fullName = c.vendorName ?? "Controller"
+            let lower = fullName.lowercased()
+            let kind: ControllerKind
+            let shortName: String
+            if c.extendedGamepad is GCDualSenseGamepad || lower.contains("dualsense") {
+                kind = .playstation
+                shortName = "DualSense"
+            } else if c.extendedGamepad is GCDualShockGamepad || lower.contains("dualshock") || lower.contains("playstation") || lower.contains("sony") {
+                kind = .playstation
+                shortName = "DualShock"
+            } else if c.extendedGamepad is GCXboxGamepad || lower.contains("xbox") {
+                kind = .xbox
+                shortName = "Xbox"
+            } else if lower.contains("switch") || lower.contains("nintendo") || lower.contains("pro controller") {
+                kind = .nintendoSwitch
+                shortName = "Switch Pro"
+            } else {
+                kind = .generic
+                shortName = fullName.split(separator: " ").first.map(String.init) ?? "Controller"
+            }
+
+            var pct: Int? = nil
+            var charging = false
+            if let bat = c.battery {
+                if bat.batteryState != .unknown && bat.batteryLevel >= 0 {
+                    pct = max(0, min(100, Int(round(bat.batteryLevel * 100))))
+                }
+                charging = (bat.batteryState == .charging)
+            }
+            return ConnectedControllerInfo(
+                id: "\(idx)-\(fullName)",
+                name: fullName,
+                shortName: shortName,
+                kind: kind,
+                batteryPercent: pct,
+                isCharging: charging
+            )
+        }
     }
 
     func beginInteractiveButtonBind() {

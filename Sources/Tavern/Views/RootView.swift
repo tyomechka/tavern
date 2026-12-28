@@ -134,15 +134,25 @@ struct RootView: View {
                     .help("Rescan build, mods, saves, and logs")
                 }
 
-                if !vm.connectedControllerNames.isEmpty {
+                if let ctrl = vm.connectedControllers.first {
                     HStack(spacing: 6) {
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: 10))
+                        Image(systemName: ctrl.controllerSymbol)
+                            .font(.system(size: 10.5))
                             .foregroundStyle(TavernTheme.accentYellow)
-                        Text(vm.connectedControllerNames.first ?? "")
+                        Text(ctrl.shortName)
                             .font(.system(size: 10.5))
                             .foregroundStyle(TavernTheme.textMuted)
                             .lineLimit(1)
+                        Spacer()
+                        if let pct = ctrl.batteryPercent {
+                            HStack(spacing: 3) {
+                                Image(systemName: ctrl.batterySymbol)
+                                    .font(.system(size: 10))
+                                Text("\(pct)%")
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            }
+                            .foregroundStyle(pct <= 20 ? TavernTheme.danger : TavernTheme.textMuted)
+                        }
                     }
                 }
             }

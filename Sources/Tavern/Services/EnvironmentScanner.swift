@@ -18,6 +18,13 @@ struct ShaderCacheStatus: Equatable {
     }
 }
 
+struct BuildCapabilities: Equatable {
+    var supportsAntiLag: Bool = false       // PR #63 (anti_lag.rs)
+    var supportsRedstoneFG: Bool = false    // PR #64 (redstone patch / fsr4 redstone runtime)
+    var supportsOptInPerfPack: Bool = false // PR #65 (sun_shadows.rs / agx_valu.rs)
+    var supportsVisualFixPack: Bool = false // PR #65 (light_vs.rs)
+}
+
 struct DetectedEnvironment {
     var vodkaRepoCandidates: [String] = []
     var gameFilesCandidates: [String] = []
@@ -28,6 +35,7 @@ struct DetectedEnvironment {
     var hasGit: Bool = false
     var hasCleanShot: Bool = false
     var shaderCache = ShaderCacheStatus()
+    var capabilities = BuildCapabilities()
 }
 
 enum EnvironmentScanner {
@@ -109,6 +117,7 @@ enum EnvironmentScanner {
             result.hasVodkaBinary =
                 fm.fileExists(atPath: "\(activeRepo)/target/macos/arm64ec/vodka.exe") ||
                 fm.fileExists(atPath: "\(activeRepo)/target/release/vodka.exe")
+            result.capabilities = detectCapabilities(repoPath: activeRepo, fsrCandidates: result.fsr4SourceCandidates)
         }
 
         // 5. Runtime tools & shader cache status
@@ -122,6 +131,30 @@ enum EnvironmentScanner {
         result.shaderCache = scanShaderCache()
 
         return result
+    }
+
+    static func detectCapabilities(repoPath: String, fsrCandidates: [String]) -> BuildCapabilities {
+        let fm = FileManager.default
+        var caps = BuildCapabilities()
+        guard !repoPath.isEmpty else { return caps }
+
+        caps.supportsAntiLag = fm.fileExists(atPath: "\(repoPath)/crates/larp-gpu/src/anti_lag.rs")
+        caps.supportsOptInPerfPack =
+            fm.fileExists(atPath: "\(repoPath)/crates/larp-gpu/src/sun_shadows.rs") ||
+            fm.fileExists(atPath: "\(repoPath)/crates/larp-shader/src/emit/lower/agx_valu.rs")
+        caps.supportsVisualFixPack = fm.fileExists(atPath: "\(repoPath)/crates/larp-gpu/src/pipeline/light_vs.rs")
+
+        let hasRedstonePatch = fm.fileExists(atPath: "\(repoPath)/tools/macos/patches/fsr4-redstone-fg.patch")
+        let hasRedstoneRuntime = fsrCandidates.contains { dir in
+            fm.fileExists(atPath: "\(dir)/src/redstone_fg.mm")
+                || fm.fileExists(atPath: "\(dir)/src/redstone")
+                || fm.fileExists(atPath: "\(dir)/redstone")
+        }
+        let hasRedstoneWeights = fm.fileExists(atPath: "\(NSHomeDirectory())/.cache/vodka-macos/redstone-402/weights-m5.bin")
+            || fm.fileExists(atPath: "\(NSHomeDirectory())/.cache/vodka-macos/redstone-402/weights-simd.bin")
+        caps.supportsRedstoneFG = hasRedstonePatch || hasRedstoneRuntime || hasRedstoneWeights
+
+        return caps
     }
 
     static func scanShaderCache() -> ShaderCacheStatus {
