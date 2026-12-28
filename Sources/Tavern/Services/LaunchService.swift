@@ -219,13 +219,14 @@ enum LaunchService {
         return lines.joined(separator: "\n")
     }
 
-    /// Syncs `Prompts = ...` into `bindings.ini` so glyph preferences work even on older vodka-macos checkouts.
+    /// Syncs `Prompts = ...` into `bindings.ini` across live & staged bin dirs so glyph preferences always apply.
     static func syncBindingsPrompts(config: TavernConfig, profile: LaunchProfile) {
-        let binDir = EnvironmentScanner.stagedBinDir(repoPath: config.vodkaRepoPath)
-        let candidates = [
-            (binDir as NSString).appendingPathComponent("bindings.ini"),
-            (config.dataDirPath as NSString).appendingPathComponent("bindings.ini")
-        ].filter { !$0.isEmpty && FileManager.default.fileExists(atPath: $0) }
+        var candidates = EnvironmentScanner.allBinDirs(repoPath: config.vodkaRepoPath)
+            .map { ($0 as NSString).appendingPathComponent("bindings.ini") }
+        if !config.dataDirPath.isEmpty {
+            candidates.append((config.dataDirPath as NSString).appendingPathComponent("bindings.ini"))
+        }
+        candidates = candidates.filter { !$0.isEmpty && FileManager.default.fileExists(atPath: $0) }
 
         let promptValue: String = {
             switch profile.glyphStyle {

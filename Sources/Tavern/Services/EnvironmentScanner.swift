@@ -175,12 +175,54 @@ enum EnvironmentScanner {
             || fm.fileExists(atPath: (path as NSString).appendingPathComponent("common.rpf"))
     }
 
+    /// Returns the live `.play/<variant>/bin` directory used at runtime by `start-macos.sh --play`
+    /// (falling back to `<repo>/target/macos/arm64ec` or `target/release` before first play).
     static func stagedBinDir(repoPath: String) -> String {
         let fm = FileManager.default
-        let arm64ec = (repoPath as NSString).appendingPathComponent("target/macos/arm64ec")
-        if fm.fileExists(atPath: arm64ec) { return arm64ec }
-        let release = (repoPath as NSString).appendingPathComponent("target/release")
-        if fm.fileExists(atPath: release) { return release }
-        return arm64ec
+        let playRoot = "\(NSHomeDirectory())/.cache/vodka-macos/translator-comparison/.play"
+
+        if let variants = try? fm.contentsOfDirectory(atPath: playRoot) {
+            var candidates: [(path: String, hasVise: Bool, modDate: Date)] = []
+            for v in variants where !v.hasPrefix(".") {
+                let bin = "\(playRoot)/\(v)/bin"
+                var isDir: ObjCBool = false
+                if fm.fileExists(atPath: bin, isDirectory: &isDir), isDir.boolValue {
+                    let hasVise = fm.fileExists(atPath: "\(bin)/vise_core.dll")
+                    let mod = ((try? fm.attributesOfItem(atPath: bin))?[.modificationDate] as? Date) ?? .distantPast
+                    candidates.append((bin, hasVise, mod))
+                }
+            }
+            // Prefer a live .play bin that has VISE installed; otherwise most recently updated .play bin
+            if let best = candidates.sorted(by: { a, b in
+                if a.hasVise != b.hasVise { return a.hasVise }
+                return a.modDate > b.modDate
+            }).first {
+                return best.path
+            }
+        }
+
+        if !repoPath.isEmpty {
+            let arm64ec = (repoPath as NSString).appendingPathComponent("target/macos/arm64ec")
+            if fm.fileExists(atPath: arm64ec) { return arm64ec }
+            let release = (repoPath as NSString).appendingPathComponent("target/release")
+            if fm.fileExists(atPath: release) { return release }
+            return arm64ec
+        }
+        return ""
+    }
+
+    /// Returns all known bin directories (live `.play/*/bin` plus `<repo>/target/macos/arm64ec`) for syncing shared files.
+    static func allBinDirs(repoPath: String) -> [String] {
+        let fm = FileManager.default
+        var dirs: [String] = []
+        let primary = stagedBinDir(repoPath: repoPath)
+        if !primary.isEmpty { dirs.append(primary) }
+        if !repoPath.isEmpty {
+            let arm64ec = (repoPath as NSString).appendingPathComponent("target/macos/arm64ec")
+            if fm.fileExists(atPath: arm64ec), !dirs.contains(arm64ec) {
+                dirs.append(arm64ec)
+            }
+        }
+        return dirs
     }
 }

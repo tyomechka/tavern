@@ -38,28 +38,42 @@ enum ViseModService {
 
     private static func scanDir(_ dir: String, category: ViseModItem.Category, validExts: Set<String>) -> [ViseModItem] {
         let fm = FileManager.default
-        guard let entries = try? fm.contentsOfDirectory(atPath: dir) else { return [] }
         var items: [ViseModItem] = []
 
-        for entry in entries.sorted() {
-            if entry.hasPrefix(".") || entry == "disabled" { continue }
-            let full = (dir as NSString).appendingPathComponent(entry)
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: full, isDirectory: &isDir) else { continue }
+        func scanFolder(_ folder: String, forcedDisabled: Bool) {
+            guard let entries = try? fm.contentsOfDirectory(atPath: folder) else { return }
+            for entry in entries.sorted() {
+                if entry.hasPrefix(".") || entry == "disabled" { continue }
+                let full = (folder as NSString).appendingPathComponent(entry)
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: full, isDirectory: &isDir) else { continue }
 
-            let isDisabled = entry.hasSuffix(".off")
-            let baseName = isDisabled ? String(entry.dropLast(4)) : entry
-            let ext = (baseName as NSString).pathExtension.lowercased()
+                let isOffSuffix = entry.hasSuffix(".off")
+                let baseName = isOffSuffix ? String(entry.dropLast(4)) : entry
+                let ext = (baseName as NSString).pathExtension.lowercased()
+                let enabled = !forcedDisabled && !isOffSuffix
 
-            if isDir.boolValue {
-                if category == .nativeMod {
-                    items.append(ViseModItem(id: full, name: baseName, path: full, category: category, isEnabled: !isDisabled))
+                if isDir.boolValue {
+                    if category == .nativeMod {
+                        items.append(ViseModItem(id: full, name: baseName, path: full, category: category, isEnabled: enabled))
+                    }
+                } else if validExts.contains(ext) {
+                    items.append(ViseModItem(id: full, name: baseName, path: full, category: category, isEnabled: enabled))
                 }
-            } else if validExts.contains(ext) {
-                items.append(ViseModItem(id: full, name: baseName, path: full, category: category, isEnabled: !isDisabled))
             }
         }
-        return items
+
+        scanFolder(dir, forcedDisabled: false)
+        // Also scan VISE's official `.disabled` subfolder (used for parked .asi plugins and .luau scripts)
+        let disabledSub = (dir as NSString).appendingPathComponent(".disabled")
+        if fm.fileExists(atPath: disabledSub) {
+            scanFolder(disabledSub, forcedDisabled: true)
+        }
+
+        return items.sorted {
+            if $0.isEnabled != $1.isEnabled { return $0.isEnabled }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
     }
 
     static func toggleViseEnabled(binDir: String, enable: Bool) throws {
@@ -80,11 +94,23 @@ enum ViseModService {
     static func toggleMod(_ item: ViseModItem, enable: Bool) throws {
         let fm = FileManager.default
         let parent = (item.path as NSString).deletingLastPathComponent
-        let targetName = enable ? item.name : "\(item.name).off"
-        let dst = (parent as NSString).appendingPathComponent(targetName)
+        let inDisabledFolder = (parent as NSString).lastPathComponent == ".disabled"
+        let rootDir = inDisabledFolder ? (parent as NSString).deletingLastPathComponent : parent
+
+        let dst: String
+        if enable {
+            dst = (rootDir as NSString).appendingPathComponent(item.name)
+        } else if item.category == .plugin || item.category == .script {
+            let disabledDir = (rootDir as NSString).appendingPathComponent(".disabled")
+            try fm.createDirectory(atPath: disabledDir, withIntermediateDirectories: true)
+            dst = (disabledDir as NSString).appendingPathComponent(item.name)
+        } else {
+            dst = (rootDir as NSString).appendingPathComponent("\(item.name).off")
+        }
+
         guard item.path != dst else { return }
         if fm.fileExists(atPath: dst) {
-            throw NSError(domain: "ViseMod", code: 2, userInfo: [NSLocalizedDescriptionKey: "A file named \(targetName) already exists."])
+            throw NSError(domain: "ViseMod", code: 2, userInfo: [NSLocalizedDescriptionKey: "A file named \((dst as NSString).lastPathComponent) already exists."])
         }
         try fm.moveItem(atPath: item.path, toPath: dst)
     }
